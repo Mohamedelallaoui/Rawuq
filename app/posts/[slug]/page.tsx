@@ -7,6 +7,7 @@ import { projects } from '@/app/config/projects'
 import { sampleArticles } from '@/app/data/sampleArticles'
 
 export const revalidate = 60
+export const dynamicParams = true
 
 export default async function PostPage({
   params,
@@ -37,14 +38,24 @@ export default async function PostPage({
   const sample = sampleArticles.find(a => a.slug === slug)
   if (!post && !sample) return notFound()
 
-  const title = post?.title || sample!.title
-  const category = post?.categories?.[0] || sample!.category
-  const author = post?.author || sample!.author
-  const publishedAt = post?.publishedAt || sample!.publishedAt
-  const image = post?.mainImage || sample!.image
-  const imageAlt = post?.mainImageAlt || sample!.imageAlt
+  const title = post?.title || sample?.title || 'مقال'
+  const category = post?.categories?.[0] || sample?.category || 'التقنية'
+  const author = post?.author || sample?.author || 'فريق راووق'
+  const publishedAt = post?.publishedAt || sample?.publishedAt || null
+  const image = post?.mainImage || sample?.image || '/articles/hero-camera.jpg'
+  const imageAlt = post?.mainImageAlt || sample?.imageAlt || title
   const body = post?.body
   const paragraphs = sample?.body || []
+
+  const parsedDate = publishedAt ? new Date(publishedAt) : null
+  const formattedDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? parsedDate.toLocaleDateString('ar-MA', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : null
 
   const matchedProject =
     projects.find(p => p.categories.includes(category)) || projects[0]
@@ -60,7 +71,8 @@ export default async function PostPage({
           {title}
         </h1>
         <p style={{ fontSize: 13, color: 'rgba(245,245,247,0.6)', marginBottom: 28, borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: 20 }}>
-          {author} · {new Date(publishedAt).toLocaleDateString('ar-MA', { month: 'long', day: 'numeric', year: 'numeric' })}
+          {author}
+          {formattedDate ? ` · ${formattedDate}` : ''}
         </p>
 
         {image && (
@@ -92,8 +104,14 @@ export default async function PostPage({
 export async function generateStaticParams() {
   const sampleSlugs = sampleArticles.map(a => ({ slug: a.slug }))
   try {
-    const posts = await client.fetch(`*[_type == "post" && defined(slug.current)]{ "slug": slug.current }`)
-    const sanitySlugs = posts.map((post: { slug: string }) => ({ slug: post.slug }))
+    const posts = await client.fetch(
+      `*[_type == "post" && defined(slug.current) && defined(publishedAt)]{ "slug": slug.current }`
+    )
+    const sanitySlugs = Array.isArray(posts)
+      ? posts
+          .filter((post: any) => typeof post?.slug === 'string' && post.slug.length > 0)
+          .map((post: { slug: string }) => ({ slug: post.slug }))
+      : []
     return [...sampleSlugs, ...sanitySlugs]
   } catch {
     return sampleSlugs
