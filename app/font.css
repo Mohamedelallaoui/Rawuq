@@ -1,18 +1,4 @@
-/* ================================
-   FONT CONFIGURATION
-   Change font here only
-================================ */
+/* Change the site font here only */
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300..800&display=swap');
 
-/* OPTION A - Google Font */
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap');
-
-:root {
-  --font: 'Tajawal', sans-serif;
-}
-
-/* OPTION B - Local Font (uncomment to use, comment out Option A) */
-/* @font-face {
-  font-family: 'MyFont';
-  src: url('/fonts/amoshref.ttf') format('truetype');
-} */
-
+:root { --font: 'Alexandria', sans-serif; }

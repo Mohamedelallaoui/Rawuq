@@ -13,6 +13,8 @@ export interface ArticleItem {
   projectName?: string
   projectUrl?: string
   body: string[]
+  cover?: { word: string; colors: readonly string[] }
+  wiki?: string
 }
 
 export const sampleArticles: ArticleItem[] = [

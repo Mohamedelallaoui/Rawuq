@@ -4,7 +4,9 @@ import { PortableText } from '@portabletext/react'
 import NavBar from '@/app/components/NavBar'
 import ProjectReferralCard from '@/app/components/ProjectReferralCard'
 import { projects } from '@/app/config/projects'
-import { sampleArticles } from '@/app/data/sampleArticles'
+import { localArticles } from '@/app/data/getArticles'
+import { Cover } from '@/app/components/Cards'
+import '@/app/home.css'
 
 export const revalidate = 60
 export const dynamicParams = true
@@ -35,14 +37,14 @@ export default async function PostPage({
     post = null
   }
 
-  const sample = sampleArticles.find(a => a.slug === slug)
+  const sample = localArticles.find(a => a.slug === slug)
   if (!post && !sample) return notFound()
 
   const title = post?.title || sample?.title || 'مقال'
   const category = post?.categories?.[0] || sample?.category || 'التقنية'
   const author = post?.author || sample?.author || 'فريق راووق'
   const publishedAt = post?.publishedAt || sample?.publishedAt || null
-  const image = post?.mainImage || sample?.image || '/articles/hero-camera.jpg'
+  const image = post ? post.mainImage || '/articles/hero-camera.jpg' : sample?.image
   const imageAlt = post?.mainImageAlt || sample?.imageAlt || title
   const body = post?.body
   const paragraphs = sample?.body || []
@@ -83,6 +85,8 @@ export default async function PostPage({
           />
         )}
 
+        {!image && sample && <div style={{ height: 320, borderRadius: 16, overflow: 'hidden', marginBottom: 36 }}><Cover a={sample} /></div>}
+
         {body ? (
           <div style={{ fontSize: 18, lineHeight: 2, color: 'rgba(245,245,247,0.88)' }}>
             <PortableText value={body} />
@@ -95,6 +99,8 @@ export default async function PostPage({
           </div>
         )}
 
+        {sample?.wiki && <p style={{ marginTop: 24 }}><a href={sample.wiki} target="_blank" rel="noopener noreferrer" style={{ color: '#0a84ff', fontWeight: 700 }}>اقرأ المزيد في ويكيبيديا</a></p>}
+
         <ProjectReferralCard project={matchedProject} />
       </main>
     </div>
@@ -102,7 +108,7 @@ export default async function PostPage({
 }
 
 export async function generateStaticParams() {
-  const sampleSlugs = sampleArticles.map(a => ({ slug: a.slug }))
+  const sampleSlugs = localArticles.map(a => ({ slug: a.slug }))
   try {
     const posts = await client.fetch(
       `*[_type == "post" && defined(slug.current) && defined(publishedAt)]{ "slug": slug.current }`

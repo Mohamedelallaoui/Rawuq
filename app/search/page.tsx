@@ -1,5 +1,6 @@
-import { client } from '@/sanity/lib/client'
-import PostCard from '@/app/components/PostCard'
+import { getArticles } from '@/app/data/getArticles'
+import { Card } from '@/app/components/Cards'
+import '@/app/home.css'
 import NavBar from '@/app/components/NavBar'
 
 export const revalidate = 60
@@ -12,18 +13,7 @@ export default async function SearchPage({
   const { q = '' } = await searchParams
   const trimmed = q.trim()
 
-  const posts = trimmed
-    ? await client.fetch(
-        `*[_type == "post" && (title match $term || excerpt match $term || pt::text(body) match $term)] | order(publishedAt desc) {
-          _id, title, slug, publishedAt, excerpt,
-          "author": author->name,
-          "categories": categories[]->title,
-          "mainImage": mainImage.asset->url,
-          "mainImageAlt": mainImage.alt
-        }`,
-        { term: `*${trimmed}*` }
-      )
-    : []
+  const posts = trimmed ? (await getArticles()).filter(a => (a.title + a.excerpt + a.category).toLowerCase().includes(trimmed.toLowerCase())) : []
 
   return (
     <div style={{ minHeight: '100vh', direction: 'rtl', background: 'var(--bg)' }}>
@@ -39,10 +29,8 @@ export default async function SearchPage({
         {trimmed && posts.length === 0 ? (
           <p style={{ color: 'var(--text-tertiary)' }}>لا توجد نتائج مطابقة.</p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-            {posts.map((post: any) => (
-              <PostCard key={post._id} post={post} size="medium" />
-            ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 16 }}>
+            {posts.map(a => <Card key={a.slug} a={a} />)}
           </div>
         )}
       </main>

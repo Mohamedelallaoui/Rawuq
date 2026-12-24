@@ -23,16 +23,9 @@ export default function SearchOverlay() {
         type="button"
         aria-label="بحث"
         onClick={() => setOpen(true)}
-        style={{
-          background: 'none', border: 'none',
-          cursor: 'pointer', padding: 4,
-          color: dark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.6)',
-          display: 'flex', alignItems: 'center'
-        }}
+        style={{ background: '#0a84ff', color: '#fff', border: 'none', borderRadius: 99, padding: '8px 18px', fontSize: 14, cursor: 'pointer' }}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-        </svg>
+        بحث
       </button>
 
       {open && (
