@@ -1,4 +1,4 @@
 /* Change the site font here only */
-@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300..800&display=swap');
-
-:root { --font: 'Alexandria', sans-serif; }
+:root {
+  --font: var(--font-cairo), 'Cairo', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+}

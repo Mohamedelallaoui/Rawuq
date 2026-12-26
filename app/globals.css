@@ -1,51 +1,52 @@
 @import './font.css';
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
 :root {
-  --bg: #e4d9d9;
+  --bg: #ffffff;
   --bg-secondary: #f5f5f7;
+  --bg-tile: #f5f5f7;
+  --bg-dark: #000000;
   --text-primary: #1d1d1f;
   --text-secondary: #6e6e73;
-  --text-tertiary: #aeaeb2;
+  --text-tertiary: #86868b;
   --accent: #0071e3;
-  --border: #d2d2d7;
-  --card-bg: #fbfbfd;
+  --accent-hover: #0077ed;
+  --accent-dark: #2997ff;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --card-bg: #ffffff;
+  --nav-bg: rgba(255, 255, 255, 0.82);
+  --shadow-frame: 0 18px 44px rgba(0, 0, 0, 0.10);
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.05);
+  --shadow-card-hover: 0 14px 36px rgba(0, 0, 0, 0.10);
 }
 
-html[data-theme='dark'],
-body[data-theme='dark'],
-[data-theme='dark'] {
-  --bg: #000000;
-  --bg-secondary: #1c1c1e;
-  --text-primary: #f5f5f7;
-  --text-secondary: #a1a1a6;
-  --text-tertiary: #6e6e73;
-  --accent: #2997ff;
-  --border: #3a3a3c;
-  --card-bg: #1c1c1e;
-}
-
-* {
+*, *::before, *::after {
+  box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
-  font-family: var(--font) !important;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg);
 }
 
 body {
+  margin: 0;
   background-color: var(--bg);
   color: var(--text-primary);
-  font-family: var(--font) !important;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: var(--font);
+  overflow-x: clip;
 }
 
-[data-theme='dark'] .logo {
+/* Keep Rawuq logo dark on light surfaces, invert explicitly inside dark sections */
+.logo {
+  display: block;
+  filter: none;
+}
+
+.ft-on-dark .logo,
+[data-surface='dark'] .logo {
   filter: invert(1);
 }
-
-.rq-nav{position:sticky;top:0;z-index:100;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 16px;background:#000;border-bottom:1px solid #ffffff22}
-.rq-nav>div:last-child{justify-self:end}
-.rq-nav .logo{display:block;height:28px;width:auto}
-.rq-nav .mega-desktop-menu{display:none!important}
-.rq-nav .mega-mobile-btn{display:flex!important}

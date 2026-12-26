@@ -11,66 +11,32 @@ export default function ProjectReferralCard({
 }) {
   return (
     <aside
-      style={{
-        border: '1px solid var(--border)',
-        background: 'var(--card-bg)',
-        borderRadius: 12,
-        padding: compact ? '14px 16px' : '20px 24px',
-        margin: compact ? '16px 0' : '32px 0',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-      }}
+      className="ft-referral-card"
+      style={compact ? { margin: 0, height: '100%' } : undefined}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            color: 'var(--accent)',
-            background: 'rgba(0, 113, 227, 0.1)',
-            padding: '2px 8px',
-            borderRadius: 999,
-          }}
-        >
-          {project.badge}
-        </span>
-        <Link
-          href="/projects"
-          style={{ fontSize: 12, color: 'var(--text-tertiary)', textDecoration: 'none' }}
-        >
-          كل المشاريع
-        </Link>
+      <div className="ft-referral-top">
+        <span className="ft-referral-badge">{project.badge}</span>
+        {!compact && (
+          <Link href="/projects" className="ft-referral-all">
+            كل المشاريع ‹
+          </Link>
+        )}
       </div>
 
       <div>
-        <h3 style={{ fontSize: compact ? 16 : 19, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
-          {project.name}
-        </h3>
-        <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-          {project.tagline}
-        </p>
+        <h3>{project.name}</h3>
+        <p>{project.tagline}</p>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
+      <div style={{ marginTop: 'auto', paddingTop: 6 }}>
         <a
           href={project.url}
           target="_blank"
           rel="noopener noreferrer"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            background: 'var(--accent)',
-            color: '#fff',
-            fontSize: 13,
-            fontWeight: 700,
-            padding: '8px 14px',
-            borderRadius: 8,
-            textDecoration: 'none',
-          }}
+          className="btn-pill-solid"
         >
-          افتح الأداة ←
+          <span>افتح الأداة</span>
+          <span aria-hidden="true">←</span>
         </a>
       </div>
     </aside>

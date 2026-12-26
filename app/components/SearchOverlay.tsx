@@ -1,15 +1,46 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useTheme } from './ThemeContext'
+
+const QUICK_LINKS = [
+  { label: 'الذكاء الاصطناعي', href: `/category/${encodeURIComponent('الذكاء الاصطناعي')}` },
+  { label: 'التقنية', href: `/category/${encodeURIComponent('التقنية')}` },
+  { label: 'أخبار', href: `/category/${encodeURIComponent('أخبار')}` },
+  { label: 'الاقتصاد', href: `/category/${encodeURIComponent('الاقتصاد')}` },
+  { label: 'العلوم والفضاء', href: `/category/${encodeURIComponent('العلوم')}` },
+  { label: 'مشاريع راووق', href: '/projects' },
+]
 
 export default function SearchOverlay() {
-  const { dark } = useTheme()
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const [query, setQuery] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
 
-  const submitSearch = () => {
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    document.body.style.overflow = 'hidden'
+    const id = window.setTimeout(() => inputRef.current?.focus(), 40)
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.clearTimeout(id)
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const submitSearch = (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
     const q = query.trim()
     if (!q) return
     setOpen(false)
@@ -17,77 +48,61 @@ export default function SearchOverlay() {
     router.push(`/search?q=${encodeURIComponent(q)}`)
   }
 
+  const overlay = mounted && open ? createPortal(
+    <div className="ft-overlay" role="dialog" aria-modal="true" aria-label="البحث في راووق">
+      <div className="ft-search-container">
+        <form onSubmit={submitSearch} className="ft-search-row">
+          <svg width="20" height="20" fill="none" stroke="#6e6e73" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+          </svg>
+          <input
+            ref={inputRef}
+            type="search"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="ابحث في مقالات راووق"
+            className="ft-search-input-overlay"
+            aria-label="ابحث في مقالات راووق"
+          />
+          <button type="button" className="ft-search-cancel" onClick={() => setOpen(false)}>
+            إلغاء
+          </button>
+        </form>
+
+        <div className="ft-quick-links">
+          <p className="ft-quick-title">روابط سريعة</p>
+          <ul className="ft-quick-list">
+            {QUICK_LINKS.map(item => (
+              <li key={item.href}>
+                <Link href={item.href} className="ft-quick-link" onClick={() => setOpen(false)}>
+                  <span aria-hidden="true" style={{ color: 'var(--text-tertiary)' }}>←</span>
+                  <span>{item.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>,
+    document.body
+  ) : null
+
   return (
     <>
       <button
         type="button"
+        className="ft-icon-btn"
         aria-label="بحث"
+        title="بحث"
         onClick={() => setOpen(true)}
-        style={{ background: '#0a84ff', color: '#fff', border: 'none', borderRadius: 99, padding: '5px 14px', fontSize: 13, lineHeight: 1.4, cursor: 'pointer' }}
       >
-        بحث
+        <svg width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.65" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+        </svg>
       </button>
-
-      {open && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 999,
-          background: dark ? 'rgba(0,0,0,0.95)' : 'rgba(255,255,255,0.97)',
-          display: 'flex', flexDirection: 'column',
-          alignItems: 'center', paddingTop: 120,
-        }}>
-          <button
-            type="button"
-            aria-label="إغلاق البحث"
-            onClick={() => setOpen(false)}
-            style={{
-              position: 'absolute', top: 20, left: 24,
-              background: 'none', border: 'none',
-              fontSize: 28, cursor: 'pointer',
-              color: dark ? '#fff' : '#000'
-            }}
-          >
-            ✕
-          </button>
-          <input
-            autoFocus
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') submitSearch()
-              if (e.key === 'Escape') setOpen(false)
-            }}
-            placeholder="ابحث في راووق..."
-            style={{
-              width: '90%', maxWidth: 600,
-              fontSize: 28, padding: '16px 24px',
-              border: 'none',
-              borderBottom: `2px solid ${dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)'}`,
-              background: 'transparent',
-              color: dark ? '#fff' : '#000',
-              outline: 'none',
-              textAlign: 'right',
-              direction: 'rtl',
-            }}
-          />
-          <button
-            type="button"
-            onClick={submitSearch}
-            style={{
-              marginTop: 20,
-              background: 'var(--accent)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 8,
-              padding: '10px 24px',
-              fontSize: 15,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            بحث
-          </button>
-        </div>
-      )}
+      {overlay}
     </>
   )
 }

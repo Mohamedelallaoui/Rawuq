@@ -4,8 +4,8 @@ import { createContext, useContext } from 'react'
 const ThemeContext = createContext({ dark: false, toggle: () => {} })
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // The design is dark only.
-  const dark = true
+  // Fartana-style crisp light canvas across the site, with dark showcase tiles.
+  const dark = false
   const toggle = () => {}
 
   return (
