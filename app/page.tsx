@@ -17,7 +17,7 @@ export default async function Home() {
   return (
     <div className="rq-page">
       <NavBar />
-      <Hero items={all.slice(0, 6)} wall={all.slice(4, 16)} />
+      <Hero items={all.slice(0, 6)} />
       <main>
         {rows.map(r => (
           <section key={r.title}>

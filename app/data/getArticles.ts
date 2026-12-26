@@ -8,8 +8,8 @@ export const localArticles = [...sampleArticles, ...wikiArticles]
 export async function getArticles(): Promise<ArticleItem[]> {
   let posts: ArticleItem[] = []
   try {
-    const raw = await client.fetch(`*[_type == "post" && defined(slug.current)] | order(publishedAt desc) {
-      "slug": slug.current, title, publishedAt, excerpt,
+    const raw = await client.fetch(`*[_type == "post" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc) {
+      "slug": slug.current, title, "publishedAt": coalesce(publishedAt, _createdAt), excerpt,
       "author": author->name, "category": categories[]->title,
       "image": mainImage.asset->url, "imageAlt": mainImage.alt }`)
     posts = (raw || []).map((p: any) => ({

@@ -4,22 +4,37 @@ import Link from 'next/link'
 import { Cover } from './Cards'
 import type { ArticleItem } from '../data/sampleArticles'
 
-export default function Hero({ items, wall }: { items: ArticleItem[]; wall: ArticleItem[] }) {
+export default function Hero({ items }: { items: ArticleItem[]; wall?: ArticleItem[] }) {
   const [i, setI] = useState(0)
   const a = items[i]
-  const pair = [a, items[(i + 1) % items.length]]
+  if (!a) return null
   return (
-    <section className="rq-hero">
-      <div className="rq-wall" aria-hidden>{wall.map(w => <Cover key={w.slug} a={w} />)}</div>
-      <div className="rq-pair">
-        {pair.map(p => <Link key={p.slug} href={`/posts/${p.slug}`}><Cover a={p} /></Link>)}
-      </div>
+    <section className="rq-hero" aria-label="أحدث المقالات">
+      <Link href={`/posts/${a.slug}`} className="rq-hero-media" aria-label={a.title}>
+        <Cover a={a} />
+      </Link>
+      <div className="rq-hero-scrim" aria-hidden />
       <div className="rq-caption">
-        <h1>{a.title}</h1>
-        <p>{a.excerpt}</p>
-        <Link href={`/posts/${a.slug}`} className="rq-pill">اقرأ المقال</Link>
-        <div className="rq-dots">
-          {items.map((d, n) => <button key={d.slug} aria-label={d.title} aria-current={n === i} onClick={() => setI(n)} />)}
+        <div className="rq-caption-inner">
+          <span className="rq-badge">{a.category}</span>
+          <h1>
+            <Link href={`/posts/${a.slug}`}>{a.title}</Link>
+          </h1>
+          {a.excerpt && <p>{a.excerpt}</p>}
+          <Link href={`/posts/${a.slug}`} className="rq-pill">اقرأ المقال</Link>
+          {items.length > 1 && (
+            <div className="rq-dots">
+              {items.map((d, n) => (
+                <button
+                  key={d.slug}
+                  type="button"
+                  aria-label={d.title}
+                  aria-current={n === i}
+                  onClick={() => setI(n)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
