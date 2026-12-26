@@ -1,7 +1,7 @@
 import { getArticles } from '@/app/data/getArticles'
 import { Card } from '@/app/components/Cards'
 import '@/app/home.css'
-import { categories } from '@/app/config/categories'
+import { matchesCategory } from '@/app/config/categories'
 import NavBar from '@/app/components/NavBar'
 import ProjectReferralCard from '@/app/components/ProjectReferralCard'
 import { projects } from '@/app/config/projects'
@@ -16,10 +16,10 @@ export default async function CategoryPage({
   const { cat } = await params
   const decodedCat = decodeURIComponent(cat)
 
-  const posts = (await getArticles()).filter(a => a.category === decodedCat || categories.find(c => c.name === decodedCat)?.sub.includes(a.category))
+  const posts = (await getArticles()).filter(a => matchesCategory(a.category, decodedCat))
 
   const matchedProject =
-    projects.find(p => p.categories.includes(decodedCat)) || projects[0]
+    projects.find(p => p.categories.some(c => matchesCategory(decodedCat, c))) || projects[0]
 
   return (
     <div style={{ minHeight: '100vh', direction: 'rtl', background: 'var(--bg)' }}>

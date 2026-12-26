@@ -3,7 +3,7 @@ import {defineField, defineType} from 'sanity'
 
 export const categoryType = defineType({
   name: 'category',
-  title: 'Category',
+  title: 'تصنيف',
   type: 'document',
   icon: TagIcon,
   fields: [
@@ -11,6 +11,7 @@ export const categoryType = defineType({
       name: 'title',
       title: 'الاسم',
       type: 'string',
+      validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'slug',
@@ -18,12 +19,15 @@ export const categoryType = defineType({
       type: 'slug',
       options: {
         source: 'title',
+        maxLength: 96,
       },
+      validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'description',
       title: 'الوصف',
       type: 'text',
+      rows: 3,
     }),
     defineField({
       name: 'parent',
@@ -38,7 +42,7 @@ export const categoryType = defineType({
       title: 'title',
       parent: 'parent.title',
     },
-    prepare({ title, parent }) {
+    prepare({title, parent}) {
       return {
         title,
         subtitle: parent ? `← ${parent}` : 'تصنيف رئيسي',
