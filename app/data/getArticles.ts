@@ -35,5 +35,15 @@ export async function getArticles(): Promise<ArticleItem[]> {
   } catch (err) {
     console.error('Failed to fetch Sanity articles:', err)
   }
-  return [...posts, ...localArticles.filter(a => !posts.some(p => p.slug === a.slug))]
+  const merged = [...posts, ...localArticles.filter(a => !posts.some(p => p.slug === a.slug))]
+  return merged.sort((a, b) => {
+    const timeA = Date.parse(a.publishedAt)
+    const timeB = Date.parse(b.publishedAt)
+    const validA = !Number.isNaN(timeA)
+    const validB = !Number.isNaN(timeB)
+    if (validA && validB) return timeB - timeA
+    if (validA) return -1
+    if (validB) return 1
+    return 0
+  })
 }

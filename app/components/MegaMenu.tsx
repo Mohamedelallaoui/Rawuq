@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useTheme } from './ThemeContext'
@@ -10,21 +10,78 @@ export default function MegaMenu() {
   const { dark } = useTheme()
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [panelMounted, setPanelMounted] = useState(false)
+  const [panelVisible, setPanelVisible] = useState(false)
   const [activeDesktop, setActiveDesktop] = useState<string | null>(null)
   const [expandedMobile, setExpandedMobile] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [mounted, setMounted] = useState(false)
   const closeTimer = useRef<number | null>(null)
+  const panelTimer = useRef<number | null>(null)
+  const panelRaf = useRef<number | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const clearPanelTimers = useCallback(() => {
+    if (panelTimer.current !== null) {
+      clearTimeout(panelTimer.current)
+      panelTimer.current = null
+    }
+    if (panelRaf.current !== null) {
+      cancelAnimationFrame(panelRaf.current)
+      panelRaf.current = null
+    }
+  }, [])
+
+  const openMobileMenu = () => {
+    clearPanelTimers()
+    setMobileOpen(true)
+    setPanelMounted(true)
+    panelRaf.current = requestAnimationFrame(() => {
+      panelRaf.current = requestAnimationFrame(() => {
+        setPanelVisible(true)
+      })
+    })
+  }
+
+  const closeMobileMenu = useCallback(() => {
+    clearPanelTimers()
+    setMobileOpen(false)
+    setPanelVisible(false)
+    panelTimer.current = window.setTimeout(() => {
+      setPanelMounted(false)
+      setExpandedMobile(null)
+      panelTimer.current = null
+    }, 320)
+  }, [clearPanelTimers])
+
+  const toggleMobileMenu = () => {
+    if (mobileOpen) closeMobileMenu()
+    else openMobileMenu()
+  }
 
   // Portal requires document to exist (client only)
   useEffect(() => { setMounted(true) }, [])
 
-  // Lock body scroll when panel is open
+  // Cleanup animation timers on unmount
+  useEffect(() => {
+    return () => {
+      clearPanelTimers()
+      if (closeTimer.current !== null) clearTimeout(closeTimer.current)
+    }
+  }, [clearPanelTimers])
+
+  // Lock body scroll and close on Escape when panel is open
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [mobileOpen])
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileOpen) closeMobileMenu()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileOpen, closeMobileMenu])
 
   const handleMouseEnter = (name: string) => {
     if (closeTimer.current !== null) clearTimeout(closeTimer.current)
@@ -38,7 +95,7 @@ export default function MegaMenu() {
   const handleSearch = () => {
     const q = searchQuery.trim()
     if (!q) return
-    setMobileOpen(false)
+    closeMobileMenu()
     setSearchQuery('')
     router.push(`/search?q=${encodeURIComponent(q)}`)
   }
@@ -57,42 +114,55 @@ export default function MegaMenu() {
   const inputBg      = dark ? '#1c1c1e' : '#f5f5f7'
 
   /* ── MOBILE PANEL (rendered via portal to document.body) ──────── */
-  const mobilePanel = mounted && mobileOpen ? createPortal(
-    <div style={{
-      position: 'fixed', inset: 0,
-      // Sits above everything — no parent stacking context can trap it
-      zIndex: 99999,
-      background: bg,
-      overflowY: 'auto',
-      direction: 'rtl',
-      WebkitOverflowScrolling: 'touch',
-      overscrollBehavior: 'contain',
-    }}>
-      {/* Header */}
+  const mobilePanel = mounted && panelMounted ? createPortal(
+    <div
+      className={`rq-menu-panel${panelVisible ? ' is-open' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="القائمة الرئيسية"
+      style={{
+        position: 'fixed', inset: 0,
+        // Sits above everything — no parent stacking context can trap it
+        zIndex: 99999,
+        background: bg,
+        overflowY: 'auto',
+        direction: 'rtl',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehavior: 'contain',
+      }}
+    >
+      {/* Header: X on the right, Rawuq logo on the left (in RTL) */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 16px', height: 44,
+        padding: '0 16px', height: 48,
         borderBottom: `1px solid ${borderColor}`,
         position: 'sticky', top: 0, background: bg, zIndex: 1,
         direction: 'rtl',
       }}>
-        <Link href="/" onClick={() => setMobileOpen(false)}>
-          <img src="/logo.svg" alt="راووق" className="logo" style={{ height: 18 }} />
-        </Link>
         <button
-          onClick={() => setMobileOpen(false)}
-          aria-label="إغلاق"
+          type="button"
+          className={`rq-menu-close${panelVisible ? ' is-open' : ''}`}
+          onClick={closeMobileMenu}
+          aria-label="إغلاق القائمة"
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
-            width: 32, height: 32, display: 'flex',
+            width: 34, height: 34, display: 'flex',
+            flexDirection: 'column', gap: 5,
             alignItems: 'center', justifyContent: 'center',
-            color: subTextColor, fontSize: 20, lineHeight: 1, borderRadius: 6,
+            color: textColor, borderRadius: 8, padding: 0,
           }}
-        >✕</button>
+        >
+          <span className="rq-bar rq-bar-top" />
+          <span className="rq-bar rq-bar-mid" />
+          <span className="rq-bar rq-bar-bot" />
+        </button>
+        <Link href="/" onClick={closeMobileMenu} className="rq-menu-logo-link">
+          <img src="/logo.svg" alt="راووق" className="logo" style={{ height: 26, width: 'auto', display: 'block' }} />
+        </Link>
       </div>
 
       {/* Search */}
-      <div style={{ padding: '10px 14px', borderBottom: `1px solid ${borderColor}` }}>
+      <div className="rq-menu-item" style={{ padding: '10px 14px', borderBottom: `1px solid ${borderColor}`, transitionDelay: panelVisible ? '40ms' : '0ms' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', direction: 'rtl' }}>
           <input
             ref={searchInputRef}
@@ -111,6 +181,7 @@ export default function MegaMenu() {
             }}
           />
           <button
+            type="button"
             onClick={handleSearch}
             style={{
               height: 38, width: 64, flexShrink: 0,
@@ -126,21 +197,30 @@ export default function MegaMenu() {
       </div>
 
       {/* Home link */}
-      <Link href="/" onClick={() => setMobileOpen(false)} style={{
+      <Link href="/" onClick={closeMobileMenu} className="rq-menu-item" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 16px', height: 52,
         fontSize: 16, fontWeight: 600,
         color: textColor, textDecoration: 'none',
         borderBottom: `1px solid ${borderColor}`,
+        transitionDelay: panelVisible ? '70ms' : '0ms',
       }}>
         الرئيسية
         <span style={{ color: subTextColor, fontSize: 18 }}>‹</span>
       </Link>
 
       {/* Categories accordion */}
-      {categories.map(cat => (
-        <div key={cat.name} style={{ borderBottom: `1px solid ${borderColor}` }}>
+      {categories.map((cat, idx) => (
+        <div
+          key={cat.name}
+          className="rq-menu-item"
+          style={{
+            borderBottom: `1px solid ${borderColor}`,
+            transitionDelay: panelVisible ? `${95 + Math.min(idx, 8) * 25}ms` : '0ms',
+          }}
+        >
           <button
+            type="button"
             onClick={() => setExpandedMobile(expandedMobile === cat.name ? null : cat.name)}
             style={{
               width: '100%', background: 'none', border: 'none',
@@ -161,7 +241,7 @@ export default function MegaMenu() {
             <div style={{ background: dark ? '#111' : '#fafafa', padding: '4px 0' }}>
               <Link
                 href={`/category/${encodeURIComponent(cat.name)}`}
-                onClick={() => setMobileOpen(false)}
+                onClick={closeMobileMenu}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   padding: '0 24px', height: 44,
@@ -174,7 +254,7 @@ export default function MegaMenu() {
                 <Link
                   key={sub}
                   href={`/category/${encodeURIComponent(sub)}`}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={closeMobileMenu}
                   style={{
                     display: 'flex', alignItems: 'center',
                     padding: '0 24px', height: 44,
@@ -227,7 +307,7 @@ export default function MegaMenu() {
           onMouseEnter={() => handleMouseEnter(activeDesktop)}
           onMouseLeave={handleMouseLeave}
           style={{
-            position: 'fixed', top: 44, left: 0, right: 0, zIndex: 999,
+            position: 'fixed', top: 48, left: 0, right: 0, zIndex: 999,
             background: navBg, backdropFilter: 'blur(20px)',
             borderBottom: `1px solid ${borderColor}`,
             padding: '28px 0',
@@ -262,37 +342,91 @@ export default function MegaMenu() {
 
       {/* ── MOBILE HAMBURGER BUTTON ───────────────────────────────── */}
       <button
+        type="button"
         className="mega-mobile-btn"
-        onClick={() => setMobileOpen(v => !v)}
+        onClick={toggleMobileMenu}
         aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+        aria-expanded={mobileOpen}
         style={{
           background: 'none', border: 'none', cursor: 'pointer',
-          padding: '8px 4px',
+          padding: '6px 4px',
           color: dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)',
           display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'center',
           flexShrink: 0,
         }}
       >
-        <span style={{
-          display: 'block', width: 22, height: 1.5, background: 'currentColor',
-          transition: 'all 0.3s',
-          transform: mobileOpen ? 'rotate(45deg) translateY(6.5px)' : 'none',
-        }} />
-        <span style={{
-          display: 'block', width: 22, height: 1.5, background: 'currentColor',
-          transition: 'all 0.3s', opacity: mobileOpen ? 0 : 1,
-        }} />
-        <span style={{
-          display: 'block', width: 22, height: 1.5, background: 'currentColor',
-          transition: 'all 0.3s',
-          transform: mobileOpen ? 'rotate(-45deg) translateY(-6.5px)' : 'none',
-        }} />
+        <span className={`rq-bar rq-bar-top${panelVisible ? ' is-open' : ''}`} />
+        <span className={`rq-bar rq-bar-mid${panelVisible ? ' is-open' : ''}`} />
+        <span className={`rq-bar rq-bar-bot${panelVisible ? ' is-open' : ''}`} />
       </button>
 
       {/* Portal panel injected here */}
       {mobilePanel}
 
       <style>{`
+        .rq-menu-panel {
+          opacity: 0;
+          transform: translateY(-10px);
+          transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
+        }
+        .rq-menu-panel.is-open {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        .rq-bar {
+          display: block;
+          width: 20px;
+          height: 1.5px;
+          border-radius: 2px;
+          background: currentColor;
+          transform-origin: center;
+          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        .rq-menu-close.is-open .rq-bar-top,
+        .rq-bar-top.is-open {
+          transform: translateY(6.5px) rotate(45deg);
+        }
+        .rq-menu-close.is-open .rq-bar-mid,
+        .rq-bar-mid.is-open {
+          opacity: 0;
+          transform: scaleX(0);
+        }
+        .rq-menu-close.is-open .rq-bar-bot,
+        .rq-bar-bot.is-open {
+          transform: translateY(-6.5px) rotate(-45deg);
+        }
+        .rq-menu-logo-link {
+          display: flex;
+          align-items: center;
+          opacity: 0;
+          transform: translateX(-8px);
+          transition: opacity 0.3s ease 0.06s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+        }
+        .rq-menu-panel.is-open .rq-menu-logo-link {
+          opacity: 1;
+          transform: translateX(0);
+        }
+        .rq-menu-item {
+          opacity: 0;
+          transform: translateY(10px);
+          transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rq-menu-panel.is-open .rq-menu-item {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        .rq-menu-close:hover {
+          background: rgba(255, 255, 255, 0.08);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rq-menu-panel,
+          .rq-bar,
+          .rq-menu-logo-link,
+          .rq-menu-item {
+            transition: none !important;
+          }
+        }
         @media (max-width: 768px)  { .mega-desktop-menu { display: none !important; } }
         @media (min-width: 769px)  { .mega-mobile-btn   { display: none !important; } }
       `}</style>

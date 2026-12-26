@@ -20,3 +20,35 @@ export function Card({ a, rank }: { a: ArticleItem; rank?: number }) {
     </Link>
   )
 }
+
+function formatArabicDate(dateStr: string): string | null {
+  if (!dateStr) return null
+  const parsed = new Date(dateStr)
+  if (Number.isNaN(parsed.getTime())) return null
+  return parsed.toLocaleDateString('ar-MA', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+export function FeedCard({ a }: { a: ArticleItem }) {
+  const formattedDate = formatArabicDate(a.publishedAt)
+  return (
+    <Link href={`/posts/${a.slug}`} className="rq-feed-card">
+      <div className="rq-feed-media">
+        <Cover a={a} />
+      </div>
+      <div className="rq-feed-body">
+        <span className="rq-feed-cat">{a.category}</span>
+        <h3>{a.title}</h3>
+        {a.excerpt && <p>{a.excerpt}</p>}
+        <div className="rq-feed-meta">
+          {a.author && <span>{a.author}</span>}
+          {a.author && formattedDate && <span aria-hidden>·</span>}
+          {formattedDate && <time dateTime={a.publishedAt}>{formattedDate}</time>}
+        </div>
+      </div>
+    </Link>
+  )
+}

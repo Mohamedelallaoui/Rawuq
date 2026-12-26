@@ -23,7 +23,7 @@ export default function SearchOverlay() {
         type="button"
         aria-label="بحث"
         onClick={() => setOpen(true)}
-        style={{ background: '#0a84ff', color: '#fff', border: 'none', borderRadius: 99, padding: '8px 18px', fontSize: 14, cursor: 'pointer' }}
+        style={{ background: '#0a84ff', color: '#fff', border: 'none', borderRadius: 99, padding: '5px 14px', fontSize: 13, lineHeight: 1.4, cursor: 'pointer' }}
       >
         بحث
       </button>
